@@ -1,0 +1,40 @@
+# AIdest AI Provider Configuration
+# Copy this file to ai_providers.yaml and configure your preferred providers
+
+# Provider priority order (first available will be used)
+provider_priority:
+  - gemini      # Primary: Google Gemini API (free tier)
+  - claude      # Optional: Claude API (paid)
+
+# Google Gemini Configuration
+gemini:
+  enabled: true
+  api_key: "${GEMINI_API_KEY}"  # Set in environment or .env file
+  model: "gemini-1.5-flash"    # or gemini-1.5-pro for higher quality
+  max_tokens: 2048
+  temperature: 0.3
+  rate_limit:
+    requests_per_minute: 15
+    requests_per_day: 1500
+
+# Claude API Configuration (Optional)
+claude:
+  enabled: false
+  api_key: "${CLAUDE_API_KEY}"
+  model: "claude-3-5-sonnet-20241022"
+  max_tokens: 2048
+  temperature: 0.3
+
+# Translation-specific settings
+translation:
+  # Language detection settings
+  auto_detect: true
+  confidence_threshold: 0.8
+  
+  # Output preferences  
+  include_explanation: false    # Default mode
+  explanation_detail: "medium"  # brief, medium, detailed
+  
+  # Context preservation
+  maintain_session_context: true
+  max_context_messages: 10
