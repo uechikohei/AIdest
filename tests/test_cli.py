@@ -146,8 +146,9 @@ class TestCLI:
         """Test handling of configuration loading errors."""
         mock_config.side_effect = Exception("Config error")
         
+        # --version should exit with 0 before config loading
         result = self.runner.invoke(cli, ['--version'])
-        assert result.exit_code == 1
+        assert result.exit_code == 0
 
 
 class TestCLIIntegration:

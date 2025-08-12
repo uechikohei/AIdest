@@ -108,3 +108,112 @@
 - **プラグインシステム**: 機能追加のためのプラグインAPI
 - **設定カスタマイズ**: YAML設定ファイルでの柔軟な動作変更
 - **多言語対応**: 英日以外の言語ペアへの拡張可能性
+
+## Web UI/CLI ハイブリッドアーキテクチャ設計
+
+### システム全体構成
+```
+┌──────────────────┐     ┌─────────────────┐     ┌──────────────────┐
+│  GitHub Pages    │     │  Backend API    │     │  Data Storage    │
+│  (Frontend UI)   │────▶│  (FastAPI/Flask)│────▶│  (Local/Cloud)   │
+└──────────────────┘     └─────────────────┘     └──────────────────┘
+         ▲                        ▲                         │
+         │                        │                         │
+    ┌────┴────┐             ┌────┴────┐                   │
+    │ Browser │             │   CLI   │                   │
+    │  User   │             │  User   │                   ▼
+    └─────────┘             └─────────┘           ┌──────────────┐
+                                                   │ Learning Log │
+                                                   │   Database   │
+                                                   └──────────────┘
+```
+
+### フロントエンド設計（GitHub Pages）
+- **技術スタック**: 
+  - React/Vue.js（軽量SPA）
+  - TailwindCSS（スタイリング）
+  - GitHub Actions（自動デプロイ）
+- **アクセス制限**: 
+  - 初期：Basic認証 or トークンベース認証
+  - 将来：Auth0/Firebase Auth等でSSO実装
+- **主要機能**:
+  - リアルタイム翻訳インターフェース
+  - 学習履歴ビューア
+  - 統計ダッシュボード
+  - Ankiカード管理UI
+
+### バックエンドAPI設計
+- **フレームワーク**: FastAPI（高速・型安全）
+- **エンドポイント構成**:
+  ```
+  POST   /api/translate      # 翻訳リクエスト
+  POST   /api/explain        # 詳細解説リクエスト
+  GET    /api/history        # 学習履歴取得
+  POST   /api/anki/add       # Ankiカード追加
+  GET    /api/stats          # 学習統計取得
+  POST   /api/auth/login     # 認証（将来実装）
+  ```
+- **認証方式**: 
+  - 初期：APIキーベース
+  - 将来：JWT/OAuth2.0
+
+### データベース設計
+```sql
+-- 学習ログテーブル
+CREATE TABLE learning_logs (
+    id UUID PRIMARY KEY,
+    user_id VARCHAR(255),
+    timestamp TIMESTAMP,
+    input_text TEXT,
+    input_lang VARCHAR(10),
+    output_text TEXT,
+    mode VARCHAR(50),
+    provider VARCHAR(50),
+    response_time_ms INT,
+    metadata JSONB
+);
+
+-- セッション管理テーブル
+CREATE TABLE sessions (
+    session_id UUID PRIMARY KEY,
+    user_id VARCHAR(255),
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    persona JSONB,
+    settings JSONB
+);
+
+-- Ankiカード管理テーブル
+CREATE TABLE anki_cards (
+    id UUID PRIMARY KEY,
+    log_id UUID REFERENCES learning_logs(id),
+    deck_name VARCHAR(255),
+    front TEXT,
+    back TEXT,
+    created_at TIMESTAMP,
+    sync_status VARCHAR(50)
+);
+```
+
+### デプロイメント戦略
+- **フロントエンド**: GitHub Pages（無料・簡単）
+- **バックエンド**: 
+  - 開発：ローカル/Docker
+  - 本番：Heroku/Railway/Render（無料枠活用）
+  - 将来：AWS/GCP（スケーラビリティ重視）
+- **データベース**:
+  - 開発：SQLite（ローカル）
+  - 本番：PostgreSQL（Supabase無料枠）
+
+### セキュリティ考慮事項
+- **CORS設定**: GitHub Pagesドメインのみ許可
+- **Rate Limiting**: IP/ユーザーごとの制限
+- **API Key管理**: 環境変数・シークレット管理
+- **データ暗号化**: 通信（HTTPS）・保存時暗号化
+
+### 統合パス
+1. **Phase 1**: CLIのみ（現在）
+2. **Phase 2**: バックエンドAPI構築・CLI統合
+3. **Phase 3**: GitHub Pages UIデプロイ（制限付き）
+4. **Phase 4**: 認証システム実装
+5. **Phase 5**: 完全公開・機能拡張

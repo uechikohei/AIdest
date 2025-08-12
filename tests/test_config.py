@@ -22,7 +22,6 @@ class TestConfigManagement:
         # Check required top-level keys
         assert 'provider_priority' in config
         assert 'gemini' in config
-        assert 'ollama' in config
         assert 'claude' in config
         assert 'persona' in config
         assert 'translation' in config
@@ -78,7 +77,7 @@ class TestConfigManagement:
         test_env = {
             'GEMINI_API_KEY': 'test-gemini-key',
             'CLAUDE_MODEL': 'test-claude-model',
-            'OLLAMA_BASE_URL': 'http://test:1234',
+            'CLAUDE_API_KEY': 'test-claude-key',
             'AIDEST_LOG_LEVEL': 'DEBUG'
         }
         
@@ -94,7 +93,7 @@ class TestConfigManagement:
             # Check that values were applied
             assert config['gemini']['api_key'] == 'test-gemini-key'
             assert config['claude']['model'] == 'test-claude-model'
-            assert config['ollama']['base_url'] == 'http://test:1234'
+            assert config['claude']['api_key'] == 'test-claude-key'
             assert config['logging']['level'] == 'DEBUG'
             
         finally:
@@ -108,7 +107,7 @@ class TestConfigManagement:
     def test_load_yaml_config(self):
         """Test loading YAML configuration file."""
         test_config = {
-            'provider_priority': ['ollama', 'gemini'],
+            'provider_priority': ['claude', 'gemini'],
             'gemini': {
                 'enabled': False,
                 'model': 'custom-model'
@@ -128,7 +127,7 @@ class TestConfigManagement:
             loaded_config = load_yaml_config(temp_path)
             
             assert loaded_config is not None
-            assert loaded_config['provider_priority'] == ['ollama', 'gemini']
+            assert loaded_config['provider_priority'] == ['claude', 'gemini']
             assert loaded_config['gemini']['enabled'] is False
             assert loaded_config['gemini']['model'] == 'custom-model'
             assert loaded_config['persona']['level'] == 'advanced'

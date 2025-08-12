@@ -49,6 +49,23 @@ class SessionManager:
         if self.logger:
             self.logger.info(f"[SessionManager] Sessions directory: {self.sessions_dir}")
     
+    def _get_session_counter(self, timestamp: str) -> int:
+        """Get the next available counter for a timestamp."""
+        pattern = f"{timestamp}-*.json"
+        existing = []
+        
+        if os.path.exists(self.sessions_dir):
+            for filename in os.listdir(self.sessions_dir):
+                if filename.startswith(f"{timestamp}-") and filename.endswith('.json'):
+                    try:
+                        # Extract counter from filename
+                        counter_str = filename[len(timestamp)+1:-5]  # Remove timestamp- and .json
+                        existing.append(int(counter_str))
+                    except ValueError:
+                        pass
+        
+        return max(existing, default=0) + 1
+    
     def _get_sessions_directory(self) -> str:
         """Get sessions directory path."""
         # Try to use XDG_DATA_HOME or fallback to home directory
@@ -61,8 +78,14 @@ class SessionManager:
     
     def create_session(self) -> Session:
         """Create a new learning session."""
-        session_id = str(uuid.uuid4())
-        start_time = datetime.now(timezone.utc).isoformat()
+        # Generate session ID with timestamp format: yyyymmddhhmmss-xxx
+        now = datetime.now(timezone.utc)
+        timestamp = now.strftime('%Y%m%d%H%M%S')
+        # Add a counter for multiple sessions in the same second
+        counter = self._get_session_counter(timestamp)
+        session_id = f"{timestamp}-{counter:03d}"
+        
+        start_time = now.isoformat()
         
         # Get user persona from config
         persona = self.config.get('persona', {})

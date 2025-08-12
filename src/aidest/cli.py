@@ -11,6 +11,7 @@ import click
 
 from .core.translator import TranslationEngine
 from .core.session import SessionManager
+from .core.anki_export import AnkiExporter
 from .utils.config import load_config
 from .utils.logger import setup_logger
 
@@ -209,6 +210,60 @@ def session(ctx: click.Context, list_sessions: bool, clear: bool):
             click.echo("✅ Session history cleared")
     else:
         click.echo("Use --list to show sessions or --clear to clear history")
+
+
+@cli.command()
+@click.argument('session_id', required=False)
+@click.option('--today', is_flag=True, help='Export all sessions from today')
+@click.option('--last', type=int, help='Export last N sessions')
+@click.option('--format', type=click.Choice(['csv', 'json']), default='csv',
+              help='Export format (csv for Anki import, json for processing)')
+@click.pass_context
+def anki(ctx: click.Context, session_id: Optional[str], today: bool, last: Optional[int], format: str):
+    """
+    Export session data to Anki-compatible format.
+    
+    Examples:
+        aidest anki 20250810           # Export all sessions from Aug 10, 2025
+        aidest anki 20250810134500-001  # Export specific session
+        aidest anki --today             # Export today's sessions
+        aidest anki --last 5            # Export last 5 sessions
+    """
+    config = ctx.obj['config']
+    logger = ctx.obj['logger']
+    
+    # Get sessions directory from session manager
+    session_manager = SessionManager(config, logger)
+    sessions_dir = session_manager.sessions_dir
+    
+    # Initialize Anki exporter
+    exporter = AnkiExporter(sessions_dir, logger)
+    
+    try:
+        if today:
+            output_file = exporter.export_today(format)
+            click.echo(f"✅ Exported today's sessions to: {output_file}")
+        elif last:
+            output_file = exporter.export_last_n_sessions(last, format)
+            click.echo(f"✅ Exported last {last} sessions to: {output_file}")
+        elif session_id:
+            output_file = exporter.export_session(session_id, format)
+            click.echo(f"✅ Exported session(s) to: {output_file}")
+        else:
+            # Show available sessions
+            sessions = session_manager.list_sessions(limit=20)
+            if sessions:
+                click.echo("Available sessions:")
+                for session_info in sessions:
+                    click.echo(f"  {session_info}")
+                click.echo("\nUse: aidest anki <session_id> to export")
+            else:
+                click.echo("No sessions found. Start using 'aidest translate' to create sessions.")
+    
+    except Exception as e:
+        click.echo(f"❌ Export failed: {e}")
+        if logger:
+            logger.error(f"[CLI] Anki export failed: {e}")
 
 
 def main():

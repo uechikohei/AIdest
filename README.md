@@ -18,7 +18,7 @@ AIdestは英語学習者向けのターミナルベースAI会話支援ツール
 
 ## 📋 使用例
 
-```bash
+```ba
 # 基本翻訳
 $ aidest "Hello, how are you?"
 > こんにちは、元気ですか？
